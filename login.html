@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Login</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #ba2dd6, #f68bf7);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: Arial, sans-serif;
+    }
+    .card {
+      width: 260px;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      background: #2a2b38;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,.3);
+    }
+    .title {
+      margin-bottom: 1.2rem;
+      font-size: 1.6em;
+      color: #fff;
+      font-weight: bold;
+    }
+    .field {
+      margin-top: .7rem;
+      background-color: #1f2029;
+      border-radius: 6px;
+      padding: .6em 1em;
+    }
+    .input-field {
+      width: 100%;
+      background: none;
+      border: none;
+      outline: none;
+      color: #fff;
+    }
+    .btn {
+      margin-top: 1.2rem;
+      width: 100%;
+      border: none;
+      border-radius: 6px;
+      padding: .7em;
+      background: #ffeba7;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .error {
+      color: #ff6b6b;
+      font-size: .8em;
+      margin-top: .5rem;
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="card">
+  <h4 class="title">Log In</h4>
+
+  <div class="field">
+    <input id="username" class="input-field" placeholder="Username">
+  </div>
+
+  <div class="field">
+    <input id="password" type="password" class="input-field" placeholder="Password">
+  </div>
+
+  <button class="btn" onclick="login()">Login</button>
+  <div id="error" class="error">Invalid login</div>
+</div>
+
+<script>
+  function login() {
+    const user = username.value;
+    const pass = password.value;
+
+    if (user === "admin" && pass === "123qwerty") {
+      localStorage.setItem("loggedIn", "true");
+      window.location.href = "index.html";
+    } else {
+      error.style.display = "block";
+    }
+  }
+</script>
+
+</body>
+</html>

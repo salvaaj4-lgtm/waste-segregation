@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Waste Segregation System</title>
+
+  <!-- BOOTSTRAP -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <!-- CHART.JS -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #ba2dd6, #f68bf7);
+      min-height: 100vh;
+    }
+
+    .navbar {
+      background: #faa5cf;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    .card-mode {
+      background: white;
+      border-radius: 15px;
+      padding: 30px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      transition: 0.3s;
+      cursor: pointer;
+    }
+
+    .card-mode:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+      background: #f3e6fb;
+    }
+
+    .table-container {
+      background: white;
+      border-radius: 15px;
+      padding: 20px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+    }
+
+    .chart-container {
+      background: white;
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 30px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+    }
+
+    h3 {
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg">
+  <div class="container-fluid justify-content-center">
+    <span class="navbar-brand fw-bold fs-3 text-center mx-auto">
+      WASTE SEGREGATION SYSTEM
+    </span>
+    <button class="btn btn-danger" id="logoutBtn" style="position:absolute; right:20px;">Logout</button>
+  </div>
+</nav>
+
+
+
+      <!-- GRAPH -->
+      <div class="row">
+        <div class="col-12">
+          <div class="chart-container">
+            <h3>Trash Bin Sensor Graph</h3>
+            <canvas id="sensorChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABLE -->
+      <div class="row">
+        <div class="col-12">
+          <div class="table-container">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h3 class="mb-0">Sensor Logs</h3>
+              <div>
+                <button class="btn btn-primary me-2" onclick="getLogs()">Refresh</button>
+                <button class="btn btn-success" id="printPdfBtn">Print PDF</button>
+              </div>
+            </div>
+
+            <table class="table table-striped align-middle">
+              <thead class="table-dark">
+                <tr>
+                  <th>Date & Time</th>
+                  <th>Distance</th>
+                  <th>IR</th>
+                  <th>Moisture</th>
+                </tr>
+              </thead>
+              <tbody id="logsTableBody"></tbody>
+            </table>
+
+            <!-- PAGINATION -->
+            <div id="pagination" class="text-center mt-3"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- BOOTSTRAP -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- AXIOS -->
+  <script src="https://cdn.jsdelivr.net/npm/axios@1.13.2/dist/axios.min.js"></script>
+  <!-- HTML2PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <script>
+    // Authentication check
+    if (localStorage.getItem("loggedIn") !== "true") {
+      window.location.href = "login.html";
+    }
+
+    // Logout
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      localStorage.removeItem("loggedIn");
+      window.location.href = "login.html";
+    });
+
+    const API_URL = "http://192.168.254.110:5000/api/logs";
+    const ROWS_PER_PAGE = 10;
+
+    let allLogs = [];
+    let currentPage = 1;
+    let chart; 
+
+    function getLogs() {
+      axios.get(API_URL, { headers: { "Cache-Control": "no-cache" } })
+        .then(res => {
+          allLogs = res.data;
+          currentPage = 1;
+          renderTable();
+          renderPagination();
+          renderChart();
+        })
+        .catch(err => console.error("Fetch error:", err));
+    }
+
+    function renderTable() {
+      const body = document.getElementById("logsTableBody");
+      body.innerHTML = "";
+
+      const start = (currentPage - 1) * ROWS_PER_PAGE;
+      const end = start + ROWS_PER_PAGE;
+      const pageData = allLogs.slice(start, end);
+
+      pageData.forEach(log => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${new Date(log.datetime || log.createdAt).toLocaleString("en-PH", { timeZone: "Asia/Manila" })}</td>
+          <td>${log.distance}</td>
+          <td>${log.ir}</td>
+          <td><strong>${log.moisture}</strong></td>
+        `;
+        body.appendChild(row);
+      });
+    }
+
+    function renderPagination() {
+      const totalPages = Math.ceil(allLogs.length / ROWS_PER_PAGE);
+      let html = "";
+
+      html += `<button class="btn btn-sm btn-secondary me-2"
+                ${currentPage === 1 ? "disabled" : ""}
+                onclick="changePage(${currentPage - 1})">Prev</button>`;
+
+      html += `<span class="fw-bold">Page ${currentPage} of ${totalPages}</span>`;
+
+      html += `<button class="btn btn-sm btn-secondary ms-2"
+                ${currentPage === totalPages ? "disabled" : ""}
+                onclick="changePage(${currentPage + 1})">Next</button>`;
+
+      document.getElementById("pagination").innerHTML = html;
+    }
+
+    function changePage(page) {
+      currentPage = page;
+      renderTable();
+      renderPagination();
+    }
+
+    // PDF Print
+    document.getElementById('printPdfBtn').addEventListener('click', () => {
+      const tableContainer = document.querySelector(".table-container table");
+      if (!tableContainer) return alert("Table not found!");
+
+      const tableClone = tableContainer.cloneNode(true);
+      tableClone.querySelectorAll("tbody tr td:first-child").forEach(td => {
+        const dt = new Date(td.innerText);
+        td.innerText = dt.toLocaleString("en-PH", { timeZone: "Asia/Manila" });
+      });
+
+      html2pdf().from(tableClone).set({
+        margin: 10,
+        filename: 'trash_logs.pdf',
+        jsPDF: { orientation: 'landscape' }
+      }).save();
+    });
+
+    // ------------------- CHART -------------------
+    function renderChart() {
+      const labels = allLogs.map(log => new Date(log.datetime || log.createdAt)
+                          .toLocaleString("en-PH", { timeZone: "Asia/Manila" }));
+
+      // Fill calculation: 0=empty, 50=half, 100=full
+      const fillData = allLogs.map(log => log.distance || 0);
+      const IRData = allLogs.map(log => log.ir);
+      const moistureData = allLogs.map(log => log.moisture === "WET" ? 1 : 0);
+
+      const ctx = document.getElementById('sensorChart').getContext('2d');
+
+      if(chart) chart.destroy();
+
+      chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Trash Fill (%)',
+              data: fillData,
+              borderColor: 'green',
+              backgroundColor: 'rgba(0,255,0,0.1)',
+              yAxisID: 'yFill'
+            },
+            {
+              label: 'IR (Object Detected)',
+              data: IRData,
+              borderColor: 'orange',
+              backgroundColor: 'rgba(255,165,0,0.1)',
+              yAxisID: 'yIR'
+            },
+            {
+              label: 'Moisture (Wet=1/Dry=0)',
+              data: moistureData,
+              borderColor: 'blue',
+              backgroundColor: 'rgba(0,0,255,0.1)',
+              yAxisID: 'yMoisture'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          interaction: { mode: 'index', intersect: false },
+          stacked: false,
+          scales: {
+            yFill: {
+              type: 'linear',
+              position: 'left',
+              min: 0,
+              max: 100,
+              title: { display: true, text: 'Fill (%)' }
+            },
+            yIR: {
+              type: 'linear',
+              position: 'right',
+              min: 0,
+              max: 1,
+              title: { display: true, text: 'IR' },
+              ticks: { stepSize: 1 }
+            },
+            yMoisture: {
+              type: 'linear',
+              position: 'right',
+              offset: true,
+              min: 0,
+              max: 1,
+              title: { display: true, text: 'Moisture' },
+              ticks: { stepSize: 1 }
+            },
+            x: {
+              title: { display: true, text: 'Date & Time' }
+            }
+          }
+        }
+      });
+    }
+
+    // Initial load
+    getLogs();
+  </script>
+
+</body>
+</html>
